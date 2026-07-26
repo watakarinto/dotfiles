@@ -1,0 +1,63 @@
+# GitHub command-line tool
+brew "gh"
+# Polyglot runtime manager (asdf rust clone)
+brew "mise"
+# Object-relational database system
+brew "postgresql@18", link: true
+# Prints a steam locomotive if you type sl instead of ls
+brew "sl"
+# Cross-shell prompt for astronauts
+brew "starship"
+# Display directories as trees (with optional color/HTML output)
+brew "tree"
+# Extremely fast Python package installer and resolver, written in Rust
+brew "uv"
+# Application launcher and productivity software
+cask "alfred"
+# Application uninstaller
+cask "appcleaner"
+# Anthropic's official Claude AI desktop app
+cask "claude"
+# Terminal-based AI coding assistant
+cask "claude-code"
+# Write, edit, and chat about your code with AI
+cask "cursor"
+# AI-powered translator
+cask "deepl"
+# App to build and share containerised applications and microservices
+cask "docker-desktop"
+# Web browser
+cask "google-chrome"
+# Keyboard customiser
+cask "karabiner-elements"
+# App to write, plan, collaborate, and get organised
+cask "notion"
+# IDE for Python programming - Community Edition
+cask "pycharm-ce"
+# Team communication and collaboration software
+cask "slack"
+# Graphical client for Git version control
+cask "sourcetree"
+# Unpacks archive files
+cask "the-unarchiver"
+# Open-source code editor
+cask "visual-studio-code"
+# GPU-accelerated cross-platform terminal emulator and multiplexer
+cask "wezterm@nightly"
+# Video communication and virtual meeting platform
+cask "zoom"
+vscode "anthropic.claude-code"
+vscode "dart-code.dart-code"
+vscode "dart-code.flutter"
+vscode "dbaeumer.vscode-eslint"
+vscode "dsznajder.es7-react-js-snippets"
+vscode "esbenp.prettier-vscode"
+vscode "janisdd.vscode-edit-csv"
+vscode "ms-ceintl.vscode-language-pack-ja"
+vscode "ms-python.debugpy"
+vscode "ms-python.isort"
+vscode "ms-python.python"
+vscode "ms-python.vscode-pylance"
+vscode "pulkitgangwar.nextjs-snippets"
+vscode "streetsidesoftware.code-spell-checker"
+vscode "vue.volar"

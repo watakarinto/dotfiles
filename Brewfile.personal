@@ -1,0 +1,16 @@
+tap "stripe/stripe-cli"
+tap "supabase/tap"
+# Firebase command-line tools
+brew "firebase-cli"
+# Postgres development platform
+brew "supabase"
+# Web browser focusing on privacy
+cask "brave-browser"
+# Voice and text chat software
+cask "discord"
+# Controller for Insta360 webcams
+cask "insta360-link-controller"
+# Music streaming service
+cask "spotify"
+# Multimedia player
+cask "vlc"

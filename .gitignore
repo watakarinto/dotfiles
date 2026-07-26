@@ -1,0 +1,47 @@
+# ========================================
+# ホワイトリスト形式の .gitignore
+# 「基本は全部無視 → 管理したいものだけ許可(!)」という設計
+# ========================================
+
+# 1. すべてのファイルを一旦無視
+/*
+/.**
+
+# 2. 管理したいファイル・フォルダのみ許可
+
+# --- シェル ---
+!/.zshrc
+!/.zshenv
+!/.zprofile
+
+# --- エディタ ---
+!/.vimrc
+
+# --- Git ---
+!/.gitignore_global
+
+# --- .config 配下(他アプリと同居するディレクトリなのでファイル単位で許可) ---
+# 新しく .config/xxx/yyy を追加したい場合は、同じ形で
+#   !/.config/xxx/
+#   /.config/xxx/*
+#   !/.config/xxx/yyy
+# の3行セットを足すこと。
+!/.config/
+/.config/*
+
+!/.config/karabiner/
+!/.config/karabiner/**
+/.config/karabiner/automatic_backups/
+!/.config/mise/
+!/.config/mise/**
+!/.config/starship.toml
+!/.config/wezterm/
+!/.config/wezterm/keybinds.lua
+!/.config/wezterm/wezterm.lua
+
+# --- リポジトリ運用用のファイル ---
+!/install.py
+!/README.md
+!/zshrc.local.example
+!/Brewfile*
+!/.gitignore
