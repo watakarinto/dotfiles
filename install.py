@@ -168,7 +168,14 @@ class Installer:
         """Brewfile.common (あれば常に) + Brewfile.<profile> (指定されていて、あれば) を
         順にインストールする。個人PC/会社PCで入れたいものが違う前提のため。
         brewが無い場合は静かにスキップする。失敗を握りつぶさないよう成否を返す。"""
-        if shutil.which("brew") is None:
+        brew_cmd = (
+            shutil.which("brew")
+            or next(
+                (p for p in ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] if Path(p).is_file()),
+                None,
+            )
+        )
+        if brew_cmd is None:
             print("  [SKIP] Homebrew (brew コマンド) が見つからないためスキップします", file=sys.stderr)
             return True
 
@@ -185,7 +192,7 @@ class Installer:
             if self.dry_run:
                 print(f"  [DRY-RUN] run: brew bundle install --file {brewfile}")
                 continue
-            result = subprocess.run(["brew", "bundle", "install", "--file", str(brewfile)], check=False)
+            result = subprocess.run([brew_cmd, "bundle", "install", "--file", str(brewfile)], check=False)
             if result.returncode != 0:
                 print(f"  [ERROR] {name} が失敗しました (exit code {result.returncode})", file=sys.stderr)
                 ok = False
