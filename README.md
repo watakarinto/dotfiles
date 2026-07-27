@@ -85,12 +85,27 @@ git clone https://github.com/watakarinto/dotfiles.git ~/.dotfiles
 
 **4. install.py を実行する**
 
+`~/.dotfiles/` 内のファイルを `$HOME` へシンボリックリンクします。既存ファイルは `~/.dotbackup/` へ自動退避されます。
+
 ```bash
-python3 ~/.dotfiles/install.py --dry-run          # まず確認
-python3 ~/.dotfiles/install.py --brew work        # 個人PCなら --brew personal
+# 会社PC の場合
+python3 ~/.dotfiles/install.py --dry-run --all work   # まず確認（変更なし）
+python3 ~/.dotfiles/install.py --all work
+
+# 個人PC の場合
+python3 ~/.dotfiles/install.py --all personal
 ```
 
-`--brew` を指定すると `Brewfile.common` と対象の Brewfile が両方インストールされます。この時点で `gh` もインストールされます。
+`--all work` は「シンボリックリンク作成 + `Brewfile.common` & `Brewfile.work` のインストール + macOS 設定適用」をまとめて実行するショートカットです。この時点で `gh` もインストールされます。
+
+細かく分けて実行したい場合:
+
+| オプション | 内容 |
+|---|---|
+| (なし) | シンボリックリンク作成のみ |
+| `--brew work` / `--brew personal` | + Homebrew パッケージのインストール |
+| `--macos` | + macOS defaults の適用（`macos.sh` を実行） |
+| `--dry-run` | 実際の変更なしで確認（他オプションと併用可） |
 
 **5. GitHub 認証を設定する**
 
