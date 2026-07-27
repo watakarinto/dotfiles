@@ -5,7 +5,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 eval "$(mise activate zsh)"
 
 # uv
-export PATH="/Users/wataree/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # Starship (ターミナル拡張)
 eval "$(starship init zsh)"
