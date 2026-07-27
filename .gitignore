@@ -41,6 +41,7 @@
 
 # --- リポジトリ運用用のファイル ---
 !/install.py
+!/macos.sh
 !/README.md
 !/zshrc.local.example
 !/Brewfile*

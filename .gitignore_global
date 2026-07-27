@@ -1,0 +1,21 @@
+# ========================================
+# グローバル gitignore
+# OS・エディタが自動生成するファイルを全リポジトリで除外する
+# ========================================
+
+# ----- macOS -----
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# ----- JetBrains IDE -----
+.idea/
+
+# ----- 環境変数ファイル -----
+.env
+.env.local
+.env.*.local
