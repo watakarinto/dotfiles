@@ -16,6 +16,7 @@
 
 # --- エディタ ---
 !/.vimrc
+!/vscode/
 
 # --- Git ---
 !/.gitignore_global

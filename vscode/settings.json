@@ -1,0 +1,69 @@
+{
+    // --- エディタ・基本設定 ---
+    "editor.tabSize": 2,
+    // 単語の間のスペース1つ以外の空白（インデント・連続スペース・タブなど）を表示
+    "editor.renderWhitespace": "boundary",
+    // タブキーを押したときにスペースを挿入するか
+    "editor.insertSpaces": true,
+    "editor.wordWrap": "on",
+    // 差分エディタで、行末の空白の変更を無視するか
+    "diffEditor.ignoreTrimWhitespace": false,
+    // ワークベンチ（配色） 
+    "workbench.colorCustomizations": {
+        "titleBar.activeBackground": "#00897B", // タイトルバーの背景色
+        "titleBar.activeForeground": "#ffffff", // タイトルバーの文字色
+        "titleBar.inactiveBackground": "#00897B"
+    },
+    // 拡張機能の自動更新
+    "extensions.autoUpdate": false,
+
+    // --- 言語別 （フォーマッタ・インデント） ---
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "[dockercompose]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.autoIndent": "advanced",
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[github-actions-workflow]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    // Markdown (1行で改行したらプレビューでも改行を反映)
+    "markdown.preview.breaks": true,
+
+    // --- 拡張機能 ---
+    // Playwright
+    "playwright.reuseBrowser": false,
+    "playwright.showTrace": true,
+
+    // YAML（CloudFormation 等のタグ認識） 
+    "yaml.customTags": [
+        "!Base64",
+        "!Base64 mapping",
+        "!Cidr sequence",
+        "!And sequence",
+        "!Equals sequence",
+        "!If sequence",
+        "!Not sequence",
+        "!Or sequence",
+        "!Condition",
+        "!FindInMap sequence",
+        "!GetAtt",
+        "!GetAtt sequence",
+        "!GetAZs",
+        "!ImportValue",
+        "!Join sequence",
+        "!Select sequence",
+        "!Split sequence",
+        "!Sub",
+        "!Sub sequence",
+        "!Transform mapping",
+        "!Ref"
+    ],
+    
+    // Dart
+    "dart.flutterHotReloadOnSave": "all",
+}

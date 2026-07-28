@@ -19,9 +19,10 @@ from pathlib import Path
 DOTFILES_DIR = Path(__file__).resolve().parent
 HOME_DIR = Path.home()
 BACKUP_DIR = HOME_DIR / ".dotbackup"
+APP_SUPPORT_DIR = HOME_DIR / "Library" / "Application Support"
 
 # ~/.dotfiles 直下にあってもシンボリックリンク対象から除外するもの
-IGNORE_TARGETS = {
+IGNORE_TARGETS: set[str] = {
     ".git",
     ".gitignore",
     ".DS_Store",
@@ -30,16 +31,24 @@ IGNORE_TARGETS = {
     "macos.sh",
     "README.md",
     "zshrc.local.example",
-    ".config",  # .config は link_config_tree() で個別処理する
 }
 # Brewfile.common / .personal / .work / .lock.json など「Brewfile」で始まるものは
 # install_brew() が個別に読むだけで $HOME に置く必要が無いため、全部除外する。
 IGNORE_PREFIXES = ("Brewfile",)
 
 # .config/ 配下でリンクしないサブディレクトリ（.gitignore の除外設定と同期すること）
-CONFIG_IGNORE_SUBDIRS: frozenset[Path] = frozenset({
+_KARABINER_IGNORE: frozenset[Path] = frozenset({
     Path("karabiner/automatic_backups"),
 })
+
+# (src, dst, ignore_subdirs) — link_config_tree でファイル単位にリンクするディレクトリ
+# ここに追加するだけで IGNORE_TARGETS への登録も自動で行われる
+TREE_LINKS: list[tuple[Path, Path, frozenset[Path]]] = [
+    (DOTFILES_DIR / ".config", HOME_DIR / ".config",                    _KARABINER_IGNORE),
+    (DOTFILES_DIR / "vscode",  APP_SUPPORT_DIR / "Code" / "User",       frozenset()),
+    (DOTFILES_DIR / "vscode",  APP_SUPPORT_DIR / "Cursor" / "User",     frozenset()),
+]
+IGNORE_TARGETS |= {src.name for src, _, _ in TREE_LINKS}
 
 # .zshenv で設定した XDG パスに対応するディレクトリ（シェル起動前に存在している必要がある）
 XDG_DIRS: list[Path] = [
@@ -120,8 +129,13 @@ class Installer:
             print(f"  [ERROR] リンク失敗 {source}: {e}", file=sys.stderr)
             return False
 
-    def link_config_tree(self, dotfiles_config_dir: Path, home_config_dir: Path) -> bool:
-        """他アプリと同居する .config 配下をファイル単位でリンクする。1つでも失敗したら False。"""
+    def link_config_tree(
+        self,
+        dotfiles_config_dir: Path,
+        home_config_dir: Path,
+        ignore_subdirs: frozenset[Path] = frozenset(),
+    ) -> bool:
+        """ディレクトリ配下をファイル単位でリンクする。1つでも失敗したら False。"""
         if not dotfiles_config_dir.exists():
             return True
         ok = True
@@ -129,7 +143,7 @@ class Installer:
             if source.is_dir():
                 continue
             rel = source.relative_to(dotfiles_config_dir)
-            if any(rel.is_relative_to(d) for d in CONFIG_IGNORE_SUBDIRS):
+            if any(rel.is_relative_to(d) for d in ignore_subdirs):
                 continue
             target = home_config_dir / rel
             if not self.link(source, target):
@@ -249,9 +263,10 @@ def main() -> None:
             if not installer.link(source, HOME_DIR / source.name):
                 link_ok = False
 
-    # 2. .config/ 配下はファイル単位でリンク
-    if not installer.link_config_tree(DOTFILES_DIR / ".config", HOME_DIR / ".config"):
-        link_ok = False
+    # 2. ツリーリンク（.config / VS Code / Cursor ほか）
+    for src, dst, ignore in TREE_LINKS:
+        if not installer.link_config_tree(src, dst, ignore):
+            link_ok = False
 
     # 3. XDG ディレクトリ作成（.zshenv が参照するパスを事前に用意）
     print()
