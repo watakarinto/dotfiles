@@ -14,7 +14,6 @@ import os
 import shutil
 import subprocess
 import sys
-from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 DOTFILES_DIR = Path(__file__).resolve().parent
@@ -59,21 +58,6 @@ def _find_brew() -> str | None:
     return shutil.which("brew") or next(
         (p for p in _BREW_PATHS if Path(p).is_file()), None
     )
-
-
-@contextmanager
-def _sudo_keepalive():
-    """sudo を一度認証し、Popen でセッションをバックグラウンド維持する。"""
-    subprocess.run(["sudo", "-v"], check=False)
-    proc = subprocess.Popen(
-        ["bash", "-c", "while :; do sleep 60; sudo -v 2>/dev/null; done"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
-    try:
-        yield
-    finally:
-        proc.terminate()
-        proc.wait()
 
 
 def is_ignored(name: str) -> bool:
@@ -197,7 +181,7 @@ class Installer:
             if (DOTFILES_DIR / n).exists():
                 names.append(n)
             else:
-                print(f"  [SKIP] {n} が見つからないためスキップします")
+                print(f"  [SKIP] {n} が見つからないためスキップします", file=sys.stderr)
         if not names:
             return True
 
@@ -206,20 +190,19 @@ class Installer:
         env["PATH"] = f"{Path(brew_cmd).parent}:{env['PATH']}"
 
         ok = True
-        with (_sudo_keepalive() if not self.dry_run else nullcontext()):
-            for name in names:
-                brewfile = DOTFILES_DIR / name
-                print(f"=== brew bundle install ({name}) ===")
-                if self.dry_run:
-                    print(f"  [DRY-RUN] run: brew bundle install --file {brewfile}")
-                    continue
-                result = subprocess.run(
-                    [brew_cmd, "bundle", "install", "--file", brewfile],
-                    env=env, check=False,
-                )
-                if result.returncode != 0:
-                    print(f"  [ERROR] {name} が失敗しました (exit code {result.returncode})", file=sys.stderr)
-                    ok = False
+        for name in names:
+            brewfile = DOTFILES_DIR / name
+            print(f"=== brew bundle install ({name}) ===")
+            if self.dry_run:
+                print(f"  [DRY-RUN] run: brew bundle install --file {brewfile}")
+                continue
+            result = subprocess.run(
+                [brew_cmd, "bundle", "install", "--file", brewfile],
+                env=env, check=False,
+            )
+            if result.returncode != 0:
+                print(f"  [ERROR] {name} が失敗しました (exit code {result.returncode})", file=sys.stderr)
+                ok = False
         return ok
 
 
