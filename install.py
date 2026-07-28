@@ -57,6 +57,9 @@ XDG_DIRS: list[Path] = [
     HOME_DIR / ".local/state/less",    # LESSHISTFILE
     HOME_DIR / ".local/state/mysql",   # MYSQL_HISTFILE
     HOME_DIR / ".cache/npm",           # NPM_CONFIG_CACHE
+    HOME_DIR / ".cache/pub",           # PUB_CACHE
+    HOME_DIR / ".cache/cocoapods",     # CP_HOME_DIR
+    HOME_DIR / ".local/share/gradle",  # GRADLE_USER_HOME
 ]
 
 
