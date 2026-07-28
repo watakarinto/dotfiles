@@ -1,20 +1,14 @@
 tap "localstack/tap"
 # Command-line interface for SQLite
 brew "sqlite"
-# General-purpose data compression with high compression ratio
-brew "xz"
 # Official Amazon AWS command-line interface
 brew "awscli"
 # Dependency manager for Cocoa projects
 brew "cocoapods"
 # Modern load testing tool, using Go and JavaScript
 brew "k6"
-# Asynchronous event library
-brew "libevent"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@1.1"
 # Open source relational database management system
-brew "mysql@5.7"
+brew "mysql@8.4", link: true
 # Tools for building Android applications
 cask "android-studio"
 # Client for the Box cloud storage service
@@ -25,14 +19,10 @@ cask "box-tools"
 cask "figma"
 # IDE for Java development - community edition
 cask "intellij-idea-ce"
-# Provides updates to various Microsoft products
-cask "microsoft-auto-update"
 # Multi-platform web browser
 cask "microsoft-edge"
 # Meet, chat, call, and collaborate in just one place
 cask "microsoft-teams"
-# Visual tool to design, develop and administer MySQL servers
-cask "mysqlworkbench"
 # Collaboration platform for API development
 cask "postman"
 # MySQL/MariaDB database management

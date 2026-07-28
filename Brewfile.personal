@@ -12,5 +12,3 @@ cask "discord"
 cask "insta360-link-controller"
 # Music streaming service
 cask "spotify"
-# Multimedia player
-cask "vlc"

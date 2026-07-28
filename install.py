@@ -10,9 +10,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 DOTFILES_DIR = Path(__file__).resolve().parent
@@ -24,6 +26,7 @@ IGNORE_TARGETS = {
     ".git",
     ".gitignore",
     ".DS_Store",
+    "__pycache__",
     "install.py",
     "macos.sh",
     "README.md",
@@ -49,6 +52,30 @@ XDG_DIRS: list[Path] = [
 ]
 
 
+_BREW_PATHS = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+
+
+def _find_brew() -> str | None:
+    return shutil.which("brew") or next(
+        (p for p in _BREW_PATHS if Path(p).is_file()), None
+    )
+
+
+@contextmanager
+def _sudo_keepalive():
+    """sudo を一度認証し、Popen でセッションをバックグラウンド維持する。"""
+    subprocess.run(["sudo", "-v"], check=False)
+    proc = subprocess.Popen(
+        ["bash", "-c", "while :; do sleep 60; sudo -v 2>/dev/null; done"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        yield
+    finally:
+        proc.terminate()
+        proc.wait()
+
+
 def is_ignored(name: str) -> bool:
     return name in IGNORE_TARGETS or name.startswith(IGNORE_PREFIXES)
 
@@ -64,13 +91,11 @@ class Installer:
         print(f"  [{tag}] {message}")
 
     def backup(self, target: Path) -> bool:
-        """既存のファイルや古いリンクを ~/.dotbackup へ安全に退避する。成功(または不要)ならTrue。"""
+        """既存ファイル・古いリンクを ~/.dotbackup へ退避する。成功(または不要)なら True。"""
         if not (target.exists() or target.is_symlink()):
             return True
 
-        # $HOME からの相対パスを保ったまま退避する。target.name だけだと
-        # .config/mise/config.toml と .config/other/config.toml が両方
-        # "config.toml" になり衝突するため。
+        # target.name だけだと .config 配下の同名ファイルが衝突するため相対パスを保って退避する
         backup_target = BACKUP_DIR / target.relative_to(HOME_DIR)
         self._log("BACKUP", f"{target} -> {backup_target}")
         if self.dry_run:
@@ -78,27 +103,24 @@ class Installer:
 
         try:
             backup_target.parent.mkdir(parents=True, exist_ok=True)
-            # 過去の同名バックアップが存在すれば事前削除して置換に備える
             if backup_target.exists() or backup_target.is_symlink():
                 if backup_target.is_dir() and not backup_target.is_symlink():
                     shutil.rmtree(backup_target)
                 else:
                     backup_target.unlink()
-            shutil.move(str(target), str(backup_target))
+            shutil.move(target, backup_target)
             return True
         except OSError as e:
-            print(f"  [ERROR] Failed to backup {target}: {e}", file=sys.stderr)
+            print(f"  [ERROR] バックアップ失敗 {target}: {e}", file=sys.stderr)
             return False
 
     def link(self, source: Path, target: Path) -> bool:
-        """1つのファイル/ディレクトリに対してリンク処理を行う。成功(またはスキップ)ならTrue。"""
-        # 1. 既に正しくリンクされているなら何もしない(早期リターン)
+        """シンボリックリンクを1本張る。成功(またはスキップ)なら True。"""
         if target.is_symlink() and target.readlink() == source:
             self._log("SKIP", f"{target} (already linked)")
             return True
 
-        # 2. 既存ファイルが存在すればバックアップへ回す。失敗したら既存ファイルを
-        #    危険に晒さないよう、ここでリンク処理自体を中断する。
+        # バックアップ失敗なら既存ファイルを守るためリンクも中断する
         if not self.backup(target):
             return False
 
@@ -106,18 +128,16 @@ class Installer:
         if self.dry_run:
             return True
 
-        # 3. シンボリックリンクの作成(親ディレクトリが無ければ作る。.config/xxx/ 用)
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)  # .config/xxx/ 用
             target.symlink_to(source)
             return True
         except OSError as e:
-            print(f"  [ERROR] Failed to link {source}: {e}", file=sys.stderr)
+            print(f"  [ERROR] リンク失敗 {source}: {e}", file=sys.stderr)
             return False
 
     def link_config_tree(self, dotfiles_config_dir: Path, home_config_dir: Path) -> bool:
-        """.config配下は他アプリの設定と同居するため、ディレクトリごとではなくファイル単位でリンクする。
-        1つでも失敗したらFalseを返す。"""
+        """他アプリと同居する .config 配下をファイル単位でリンクする。1つでも失敗したら False。"""
         if not dotfiles_config_dir.exists():
             return True
         ok = True
@@ -145,7 +165,7 @@ class Installer:
             try:
                 d.mkdir(parents=True, exist_ok=True)
             except OSError as e:
-                print(f"  [ERROR] Failed to create {d}: {e}", file=sys.stderr)
+                print(f"  [ERROR] ディレクトリ作成失敗 {d}: {e}", file=sys.stderr)
                 ok = False
         return ok
 
@@ -158,47 +178,48 @@ class Installer:
         if self.dry_run:
             print(f"  [DRY-RUN] run: bash {macos_script}")
             return True
-        result = subprocess.run(["bash", str(macos_script)], check=False)
+        result = subprocess.run(["bash", macos_script], check=False)
         if result.returncode != 0:
             print(f"  [ERROR] macos.sh が失敗しました (exit code {result.returncode})", file=sys.stderr)
             return False
         return True
 
     def install_brew(self, profile: str) -> bool:
-        """Brewfile.common (あれば常に) + Brewfile.<profile> (指定されていて、あれば) を
-        順にインストールする。個人PC/会社PCで入れたいものが違う前提のため。
-        brewが無い場合は静かにスキップする。失敗を握りつぶさないよう成否を返す。"""
-        brew_cmd = (
-            shutil.which("brew")
-            or next(
-                (p for p in ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] if Path(p).is_file()),
-                None,
-            )
-        )
+        """Brewfile.common + Brewfile.<profile> を順にインストールする。brew がなければスキップ。"""
+        brew_cmd = _find_brew()
         if brew_cmd is None:
             print("  [SKIP] Homebrew (brew コマンド) が見つからないためスキップします", file=sys.stderr)
             return True
 
-        names = ["Brewfile.common", *([f"Brewfile.{profile}"] if profile else [])]
-        ok = True
-        ran_any = False
-        for name in names:
-            brewfile = DOTFILES_DIR / name
-            if not brewfile.exists():
-                print(f"  [SKIP] {name} が見つからないためスキップします")
-                continue
-            ran_any = True
-            print(f"=== brew bundle install ({name}) ===")
-            if self.dry_run:
-                print(f"  [DRY-RUN] run: brew bundle install --file {brewfile}")
-                continue
-            result = subprocess.run([brew_cmd, "bundle", "install", "--file", str(brewfile)], check=False)
-            if result.returncode != 0:
-                print(f"  [ERROR] {name} が失敗しました (exit code {result.returncode})", file=sys.stderr)
-                ok = False
+        candidate_names = ["Brewfile.common", *([f"Brewfile.{profile}"] if profile else [])]
+        names = []
+        for n in candidate_names:
+            if (DOTFILES_DIR / n).exists():
+                names.append(n)
+            else:
+                print(f"  [SKIP] {n} が見つからないためスキップします")
+        if not names:
+            return True
 
-        if not ran_any:
-            print("  [SKIP] Brewfile.common も Brewfile.<profile> も見つかりませんでした")
+        # .zprofile 未リンクの新 Mac でも brew が置く code 等が見つかるよう PATH に補完する
+        env = os.environ.copy()
+        env["PATH"] = f"{Path(brew_cmd).parent}:{env['PATH']}"
+
+        ok = True
+        with (_sudo_keepalive() if not self.dry_run else nullcontext()):
+            for name in names:
+                brewfile = DOTFILES_DIR / name
+                print(f"=== brew bundle install ({name}) ===")
+                if self.dry_run:
+                    print(f"  [DRY-RUN] run: brew bundle install --file {brewfile}")
+                    continue
+                result = subprocess.run(
+                    [brew_cmd, "bundle", "install", "--file", brewfile],
+                    env=env, check=False,
+                )
+                if result.returncode != 0:
+                    print(f"  [ERROR] {name} が失敗しました (exit code {result.returncode})", file=sys.stderr)
+                    ok = False
         return ok
 
 
