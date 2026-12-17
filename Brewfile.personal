@@ -4,8 +4,6 @@ tap "supabase/tap"
 brew "firebase-cli"
 # Postgres development platform
 brew "supabase"
-# CLI tool for Cloudflare Workers
-brew "wrangler"
 # Web browser focusing on privacy
 cask "brave-browser"
 # Voice and text chat software

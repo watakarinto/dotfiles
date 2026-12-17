@@ -1,3 +1,5 @@
+# Official CLI for the Cloudflare API and developer platform
+brew "cloudflare-cli"
 # GitHub command-line tool
 brew "gh"
 # Polyglot runtime manager (asdf rust clone)
